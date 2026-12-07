@@ -4,6 +4,10 @@ A private writing studio for the Ciphernote API. Notes, a public journal, an
 admin member directory, and the interests index — presented as a considered,
 modern studio rather than a generic dashboard.
 
+- **Live app:** https://ciphernote-frontend.vercel.app
+- **Live API:** https://ciphernote-backend.vercel.app
+- **Backend repository:** https://github.com/HedaetShahriar/ciphernote-backend
+
 ## Stack
 
 - **Next.js 16.5** (App Router, Turbopack, Cache Components, Partial Prefetching,
@@ -71,51 +75,47 @@ API_PROXY_TARGET=https://api.example.com
 
 See `.env.example`.
 
-## Deploy on Vercel
+## Deployed on Vercel
 
-The frontend is Vercel-ready; the API should be deployed separately on a
-persistent host such as Render, Railway, Fly.io, or a VPS. The Express + MongoDB
-backend is not a good fit for Vercel serverless functions because it uses a
-persistent database connection, in-memory rate limits, and long-lived refresh
-tokens.
+- **Frontend:** https://ciphernote-frontend.vercel.app
+- **Backend API:** https://ciphernote-backend.vercel.app
+- **Vercel project:** `ciphernote-frontend`
+- **Framework:** Next.js, Node.js 24
+- **Git:** connected to `HedaetShahriar/ciphernote-frontend`, production branch
+  `main`
 
-1. Import this repository into Vercel and use the default Next.js settings.
-2. Add `API_PROXY_TARGET` for **Production** and **Preview** environments:
-   `https://your-backend.example.com`. Use HTTPS and no trailing slash.
-3. Redeploy after changing `API_PROXY_TARGET`; the rewrite target is read during
-   the build.
-4. Set the backend's `CLIENT_URL` to the deployed frontend origin and deploy the
-   backend with `NODE_ENV=production`.
+The frontend's Vercel project has `API_PROXY_TARGET` set for **Production** and
+**Preview**:
+
+```text
+https://ciphernote-backend.vercel.app
+```
+
+The backend is also deployed on Vercel as an Express Function, using a small
+compiled JavaScript adapter for compatibility with Vercel's Express preset. Its
+environment includes `MONGODB_URI`, both JWT secrets, and
+`CLIENT_URL=https://ciphernote-frontend.vercel.app`.
 
 `API_PROXY_TARGET` is server-only. Do not expose it as `NEXT_PUBLIC_*`.
 
 Because `/api/v1/*` is proxied through Vercel, the browser and API remain on the
 same origin. The backend's httpOnly refresh cookie therefore works as a
-first-party cookie without CORS changes. The backend must be served over HTTPS
-so its `Secure` production cookie is accepted.
-
-### Backend deployment checklist
-
-- Generate fresh `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values.
-- Set `MONGODB_URI` to the deployed MongoDB database.
-- Set `CLIENT_URL` to the Vercel production URL.
-- Change `ADMIN_PASSWORD` and `DEMO_USER_PASSWORD`; never deploy the published
-  demo admin password against a real database.
-- Run `npm run seed` only against the intended demo database.
-- Allow the backend host to reach MongoDB Atlas, and configure any required IP
-  access rules.
+first-party cookie without CORS changes. The backend is served over HTTPS and its
+production cookie is `Secure`.
 
 ### Vercel CLI
 
 ```bash
-vercel
-vercel env add API_PROXY_TARGET production
-vercel env add API_PROXY_TARGET preview
+vercel link --project ciphernote-frontend
 vercel --prod
 ```
 
 Vercel builds the frontend with its default `npm run build` command and uses
-Node 24 from the package engines and `.nvmrc`.
+Node 24 from the package engines and `.nvmrc`. Pushing to `main` triggers a new
+deployment through the connected Git repository.
+
+The public demo credentials are intentionally published. Change the backend's
+admin/demo passwords before running this against real data.
 
 ## What is covered
 
