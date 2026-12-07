@@ -18,7 +18,8 @@ modern studio rather than a generic dashboard.
 
 ## Run it
 
-The frontend expects the API at `http://localhost:5000`.
+The frontend expects the API at `http://localhost:5000`. The backend lives at
+[`HedaetShahriar/ciphernote-backend`](https://github.com/HedaetShahriar/ciphernote-backend).
 
 ```bash
 # Terminal 1 — backend
@@ -69,6 +70,52 @@ API_PROXY_TARGET=https://api.example.com
 ```
 
 See `.env.example`.
+
+## Deploy on Vercel
+
+The frontend is Vercel-ready; the API should be deployed separately on a
+persistent host such as Render, Railway, Fly.io, or a VPS. The Express + MongoDB
+backend is not a good fit for Vercel serverless functions because it uses a
+persistent database connection, in-memory rate limits, and long-lived refresh
+tokens.
+
+1. Import this repository into Vercel and use the default Next.js settings.
+2. Add `API_PROXY_TARGET` for **Production** and **Preview** environments:
+   `https://your-backend.example.com`. Use HTTPS and no trailing slash.
+3. Redeploy after changing `API_PROXY_TARGET`; the rewrite target is read during
+   the build.
+4. Set the backend's `CLIENT_URL` to the deployed frontend origin and deploy the
+   backend with `NODE_ENV=production`.
+
+`API_PROXY_TARGET` is server-only. Do not expose it as `NEXT_PUBLIC_*`.
+
+Because `/api/v1/*` is proxied through Vercel, the browser and API remain on the
+same origin. The backend's httpOnly refresh cookie therefore works as a
+first-party cookie without CORS changes. The backend must be served over HTTPS
+so its `Secure` production cookie is accepted.
+
+### Backend deployment checklist
+
+- Generate fresh `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values.
+- Set `MONGODB_URI` to the deployed MongoDB database.
+- Set `CLIENT_URL` to the Vercel production URL.
+- Change `ADMIN_PASSWORD` and `DEMO_USER_PASSWORD`; never deploy the published
+  demo admin password against a real database.
+- Run `npm run seed` only against the intended demo database.
+- Allow the backend host to reach MongoDB Atlas, and configure any required IP
+  access rules.
+
+### Vercel CLI
+
+```bash
+vercel
+vercel env add API_PROXY_TARGET production
+vercel env add API_PROXY_TARGET preview
+vercel --prod
+```
+
+Vercel builds the frontend with its default `npm run build` command and uses
+Node 24 from the package engines and `.nvmrc`.
 
 ## What is covered
 
